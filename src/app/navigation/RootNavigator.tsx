@@ -2,10 +2,9 @@ import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import * as SecureStore from 'expo-secure-store';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { signOut } from '../../features/auth/authSlice';
+import { restoreSession } from '../../features/auth/authSlice';
 import { LoadingView } from '../../shared/components';
 import { theme } from '../../shared/theme';
 import { useAppDispatch, useAppSelector } from '../hooks';
@@ -15,40 +14,16 @@ import type { RootStackParamList } from './types';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
-const ACCESS_TOKEN_KEY = 'rasa_access_token';
-
 /**
- * Root navigator handling splash loading while checking auth state and switching
- * between the Auth stack and Main tabs.
+ * Root navigator handling splash loading while restoring session state and
+ * switching between the Auth stack and Main tabs.
  */
 export function RootNavigator() {
   const dispatch = useAppDispatch();
   const status = useAppSelector((state) => state.auth.status);
 
   useEffect(() => {
-    let isMounted = true;
-
-    async function checkStoredSession() {
-      try {
-        const token = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
-        if (!token && isMounted) {
-          dispatch(signOut());
-        } else if (isMounted) {
-          // Session hydration via DummyJSON /auth/me will be wired in the Auth phase.
-          dispatch(signOut());
-        }
-      } catch {
-        if (isMounted) {
-          dispatch(signOut());
-        }
-      }
-    }
-
-    checkStoredSession();
-
-    return () => {
-      isMounted = false;
-    };
+    dispatch(restoreSession());
   }, [dispatch]);
 
   if (status === 'checking') {

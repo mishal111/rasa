@@ -1,4 +1,7 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+
+import { authApi } from './api/authApi';
+import { clearToken, getToken, saveToken } from './tokenStorage';
 
 export type AuthStatus = 'checking' | 'signedOut' | 'signedIn';
 
@@ -8,6 +11,7 @@ export interface AuthUser {
   lastName: string;
   username: string;
   email: string;
+  image?: string;
 }
 
 export interface AuthState {
@@ -19,6 +23,57 @@ const initialState: AuthState = {
   status: 'checking',
   user: null,
 };
+
+/**
+ * Restores an existing session from secure storage by validating the token
+ * against DummyJSON's /auth/me endpoint.
+ */
+export const restoreSession = createAsyncThunk<AuthUser | null>(
+  'auth/restoreSession',
+  async (_, { dispatch }) => {
+    try {
+      const token = await getToken();
+      if (!token) {
+        return null;
+      }
+
+      const currentUser = await dispatch(
+        authApi.endpoints.getCurrentUser.initiate(token, { forceRefetch: true }),
+      ).unwrap();
+
+      return {
+        id: currentUser.id,
+        firstName: currentUser.firstName,
+        lastName: currentUser.lastName,
+        username: currentUser.username,
+        email: currentUser.email,
+        image: currentUser.image,
+      };
+    } catch {
+      await clearToken();
+      return null;
+    }
+  },
+);
+
+/**
+ * Persists the access token in secure storage and updates Redux auth state.
+ */
+export const completeLogin = createAsyncThunk<AuthUser, { accessToken: string; user: AuthUser }>(
+  'auth/completeLogin',
+  async ({ accessToken, user }) => {
+    await saveToken(accessToken);
+    return user;
+  },
+);
+
+/**
+ * Clears secure token storage, resets auth state, and clears RTK Query caches.
+ */
+export const logoutUser = createAsyncThunk<void>('auth/logoutUser', async (_, { dispatch }) => {
+  await clearToken();
+  dispatch(authApi.util.resetApiState());
+});
 
 const authSlice = createSlice({
   name: 'auth',
@@ -35,6 +90,33 @@ const authSlice = createSlice({
       state.status = 'signedOut';
       state.user = null;
     },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(restoreSession.pending, (state) => {
+        state.status = 'checking';
+      })
+      .addCase(restoreSession.fulfilled, (state, action) => {
+        if (action.payload) {
+          state.status = 'signedIn';
+          state.user = action.payload;
+        } else {
+          state.status = 'signedOut';
+          state.user = null;
+        }
+      })
+      .addCase(restoreSession.rejected, (state) => {
+        state.status = 'signedOut';
+        state.user = null;
+      })
+      .addCase(completeLogin.fulfilled, (state, action) => {
+        state.status = 'signedIn';
+        state.user = action.payload;
+      })
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.status = 'signedOut';
+        state.user = null;
+      });
   },
 });
 
