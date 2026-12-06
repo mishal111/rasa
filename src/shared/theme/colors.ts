@@ -7,6 +7,7 @@ export const colors = {
   background: '#FFF8F2',
   surface: '#FFFFFF',
   surfaceAlt: '#F6EDE4',
+  surfaceOverlay: 'rgba(255, 255, 255, 0.88)',
   textPrimary: '#2B2118',
   textSecondary: '#6B5D52',
   textOnPrimary: '#FFFFFF',

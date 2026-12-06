@@ -1,70 +1,440 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useState } from 'react';
+import {
+  Image,
+  Linking,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import {
+  useNavigation,
+  useRoute,
+  type NavigationProp,
+  type RouteProp,
+} from '@react-navigation/native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type {
   FavouritesStackParamList,
   HomeStackParamList,
+  RootStackParamList,
 } from '../../../app/navigation/types';
-import { Button, ScreenHeader } from '../../../shared/components';
+import { Button, EmptyView, ErrorView, LoadingView } from '../../../shared/components';
 import { theme } from '../../../shared/theme';
+import { useGetMealByIdQuery } from '../api/mealsApi';
 
 type DetailsRouteProp = RouteProp<HomeStackParamList | FavouritesStackParamList, 'Details'>;
-type DetailsNavigationProp = NativeStackNavigationProp<
-  HomeStackParamList | FavouritesStackParamList,
-  'Details'
->;
+
+const HERO_HEIGHT = 300;
+const TABLET_CONTENT_MAX_WIDTH = 640;
 
 /**
- * Placeholder Details screen reading and displaying the typed mealId route param.
+ * Splits raw instructions text on line breaks and removes blank lines.
+ */
+function parseInstructionSteps(instructions: string): string[] {
+  return instructions
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+}
+
+/**
+ * Full recipe details screen fetching a meal by ID and rendering hero image,
+ * category/area chips, ingredients, numbered instructions, and YouTube link.
  */
 export function DetailsScreen() {
   const route = useRoute<DetailsRouteProp>();
-  const navigation = useNavigation<DetailsNavigationProp>();
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
   const { mealId } = route.params;
 
+  const [isFavouritePlaceholder, setIsFavouritePlaceholder] = useState(false);
+
+  const { data: meal, isLoading, isError, refetch } = useGetMealByIdQuery(mealId);
+
+  const handleGoBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Main', {
+        screen: 'HomeTab',
+        params: { screen: 'HomeList' },
+      });
+    }
+  };
+
+  const handleGoHome = () => {
+    navigation.navigate('Main', {
+      screen: 'HomeTab',
+      params: { screen: 'HomeList' },
+    });
+  };
+
+  const handleShare = async () => {
+    if (!meal) {
+      return;
+    }
+    try {
+      await Share.share({
+        message: `Try ${meal.name} on Rasa: rasa://meal/${meal.id}`,
+      });
+    } catch {
+      // Ignore user cancellation
+    }
+  };
+
+  const handleOpenYoutube = async () => {
+    if (!meal?.youtube) {
+      return;
+    }
+    const supported = await Linking.canOpenURL(meal.youtube);
+    if (supported) {
+      await Linking.openURL(meal.youtube);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.stateContainer}>
+        <LoadingView message="Loading recipe..." />
+      </SafeAreaView>
+    );
+  }
+
+  if (isError) {
+    return (
+      <SafeAreaView style={styles.stateContainer}>
+        <ErrorView
+          message="Could not load this recipe. Please check your connection."
+          onRetry={refetch}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (!meal) {
+    return (
+      <SafeAreaView style={styles.stateContainer}>
+        <EmptyView
+          icon="alert-circle"
+          title="Recipe not found"
+          subtitle="We couldn't find a recipe matching that link."
+          actionLabel="Go Home"
+          onAction={handleGoHome}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  const steps = parseInstructionSteps(meal.instructions);
+
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <ScreenHeader title="Meal Details" subtitle={`Meal ID: ${mealId}`} />
-      <View style={styles.card}>
-        <Text style={styles.heading}>Details Placeholder</Text>
-        <Text style={styles.body}>
-          Received mealId param: <Text style={styles.highlight}>{mealId}</Text>
-        </Text>
-        <Button label="Go Back" variant="outline" onPress={() => navigation.goBack()} />
-      </View>
-    </SafeAreaView>
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{ paddingBottom: insets.bottom + theme.spacing.xl }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.heroContainer}>
+          <Image
+            source={{ uri: meal.thumbnail }}
+            style={styles.heroImage}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+          />
+          <View
+            style={[
+              styles.heroActions,
+              { top: insets.top + theme.spacing.sm },
+            ]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              hitSlop={theme.spacing.xs}
+              onPress={handleGoBack}
+              style={({ pressed }) => [styles.heroButton, pressed && styles.pressed]}
+            >
+              <Feather name="arrow-left" size={22} color={theme.colors.textPrimary} />
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Share ${meal.name}`}
+              hitSlop={theme.spacing.xs}
+              onPress={handleShare}
+              style={({ pressed }) => [styles.heroButton, pressed && styles.pressed]}
+            >
+              <Feather name="share-2" size={20} color={theme.colors.textPrimary} />
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.sheet}>
+          <View style={styles.contentContainer}>
+            <View style={styles.titleRow}>
+              <Text style={styles.title}>{meal.name}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isFavouritePlaceholder ? 'Remove from favourites' : 'Save to favourites'
+                }
+                hitSlop={theme.spacing.xs}
+                onPress={() => setIsFavouritePlaceholder((prev) => !prev)}
+                style={styles.favouriteButton}
+              >
+                <Feather
+                  name="heart"
+                  size={24}
+                  color={
+                    isFavouritePlaceholder
+                      ? theme.colors.favourite
+                      : theme.colors.textSecondary
+                  }
+                />
+              </Pressable>
+            </View>
+
+            <View style={styles.chipsRow}>
+              {meal.category ? (
+                <View style={styles.categoryChip}>
+                  <Text style={styles.categoryChipText}>{meal.category}</Text>
+                </View>
+              ) : null}
+              {meal.area ? (
+                <View style={styles.areaChip}>
+                  <Feather name="map-pin" size={14} color={theme.colors.secondary} />
+                  <Text style={styles.areaChipText}>{meal.area}</Text>
+                </View>
+              ) : null}
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Ingredients</Text>
+              <View style={styles.ingredientsCard}>
+                {meal.ingredients.map((ingredient, index) => (
+                  <View
+                    key={`${ingredient.name}-${index}`}
+                    style={[
+                      styles.ingredientRow,
+                      index < meal.ingredients.length - 1 && styles.ingredientDivider,
+                    ]}
+                  >
+                    <Text style={styles.ingredientName}>{ingredient.name}</Text>
+                    <Text style={styles.ingredientMeasure}>{ingredient.measure}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Instructions</Text>
+              <View style={styles.stepsList}>
+                {steps.map((step, index) => (
+                  <View key={`step-${index}`} style={styles.stepRow}>
+                    <View style={styles.stepBadge}>
+                      <Text style={styles.stepNumber}>{index + 1}</Text>
+                    </View>
+                    <Text style={styles.stepText}>{step}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            {meal.youtube ? (
+              <View style={styles.youtubeSection}>
+                <Button
+                  label="Watch on YouTube"
+                  variant="outline"
+                  onPress={handleOpenYoutube}
+                />
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
     backgroundColor: theme.colors.background,
-    padding: theme.spacing.lg,
-    gap: theme.spacing.lg,
   },
-  card: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.lg,
-    padding: theme.spacing.lg,
-    gap: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
+  stateContainer: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  scroll: {
+    flex: 1,
+  },
+  heroContainer: {
+    position: 'relative',
+    width: '100%',
+    height: HERO_HEIGHT,
+    backgroundColor: theme.colors.surfaceAlt,
+  },
+  heroImage: {
+    width: '100%',
+    height: '100%',
+  },
+  heroActions: {
+    position: 'absolute',
+    left: theme.spacing.lg,
+    right: theme.spacing.lg,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  heroButton: {
+    minWidth: theme.minTouchTarget,
+    minHeight: theme.minTouchTarget,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.surfaceOverlay,
+    alignItems: 'center',
+    justifyContent: 'center',
     ...theme.shadows.card,
   },
-  heading: {
+  pressed: {
+    opacity: 0.82,
+  },
+  sheet: {
+    marginTop: -theme.spacing.xl,
+    borderTopLeftRadius: theme.radii.xl,
+    borderTopRightRadius: theme.radii.xl,
+    backgroundColor: theme.colors.background,
+    paddingTop: theme.spacing.xl,
+    paddingHorizontal: theme.spacing.lg,
+  },
+  contentContainer: {
+    width: '100%',
+    maxWidth: TABLET_CONTENT_MAX_WIDTH,
+    alignSelf: 'center',
+    gap: theme.spacing.lg,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: theme.spacing.md,
+  },
+  title: {
+    ...theme.typography.display,
+    color: theme.colors.textPrimary,
+    flex: 1,
+  },
+  favouriteButton: {
+    minWidth: theme.minTouchTarget,
+    minHeight: theme.minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+  },
+  categoryChip: {
+    backgroundColor: theme.colors.primarySoft,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.pill,
+  },
+  categoryChipText: {
+    ...theme.typography.caption,
+    fontWeight: '600',
+    color: theme.colors.primary,
+  },
+  areaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    backgroundColor: theme.colors.secondarySoft,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.pill,
+  },
+  areaChipText: {
+    ...theme.typography.caption,
+    fontWeight: '600',
+    color: theme.colors.secondary,
+  },
+  section: {
+    gap: theme.spacing.md,
+  },
+  sectionTitle: {
     ...theme.typography.heading,
     color: theme.colors.textPrimary,
   },
-  body: {
-    ...theme.typography.body,
-    color: theme.colors.textSecondary,
+  ingredientsCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radii.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    paddingHorizontal: theme.spacing.lg,
+    ...theme.shadows.card,
   },
-  highlight: {
-    ...theme.typography.heading,
+  ingredientRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: theme.spacing.md,
+    gap: theme.spacing.md,
+  },
+  ingredientDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  ingredientName: {
+    ...theme.typography.body,
+    color: theme.colors.textPrimary,
+    flex: 1,
+  },
+  ingredientMeasure: {
+    ...theme.typography.caption,
+    fontWeight: '600',
+    color: theme.colors.textSecondary,
+    textAlign: 'right',
+  },
+  stepsList: {
+    gap: theme.spacing.md,
+  },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radii.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: theme.spacing.md,
+    ...theme.shadows.card,
+  },
+  stepBadge: {
+    width: theme.spacing.xl,
+    height: theme.spacing.xl,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: theme.spacing.xs / 2,
+  },
+  stepNumber: {
+    ...theme.typography.caption,
+    fontWeight: '700',
     color: theme.colors.primary,
+  },
+  stepText: {
+    ...theme.typography.body,
+    color: theme.colors.textPrimary,
+    flex: 1,
+  },
+  youtubeSection: {
+    paddingTop: theme.spacing.sm,
   },
 });
