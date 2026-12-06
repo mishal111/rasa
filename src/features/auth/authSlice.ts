@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+import { mealsApi } from '../meals/api/mealsApi';
 import { authApi } from './api/authApi';
 import { clearToken, getToken, saveToken } from './tokenStorage';
 
@@ -73,6 +74,7 @@ export const completeLogin = createAsyncThunk<AuthUser, { accessToken: string; u
 export const logoutUser = createAsyncThunk<void>('auth/logoutUser', async (_, { dispatch }) => {
   await clearToken();
   dispatch(authApi.util.resetApiState());
+  dispatch(mealsApi.util.resetApiState());
 });
 
 const authSlice = createSlice({
