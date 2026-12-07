@@ -17,6 +17,13 @@ const favouritesSlice = createSlice({
   initialState: initialFavouritesState,
   reducers: {
     toggleFavourite: (state, action: PayloadAction<MealSummary>) => {
+      if (!state.items || Array.isArray(state.items)) {
+        state.items = {};
+      }
+      if (!Array.isArray(state.order)) {
+        state.order = [];
+      }
+
       const meal = action.payload;
       if (state.items[meal.id]) {
         delete state.items[meal.id];
@@ -27,6 +34,13 @@ const favouritesSlice = createSlice({
       }
     },
     removeFavourite: (state, action: PayloadAction<string>) => {
+      if (!state.items || Array.isArray(state.items)) {
+        state.items = {};
+      }
+      if (!Array.isArray(state.order)) {
+        state.order = [];
+      }
+
       const id = action.payload;
       if (state.items[id]) {
         delete state.items[id];

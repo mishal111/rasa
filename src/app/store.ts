@@ -27,8 +27,34 @@ const rootReducer = combineReducers({
 
 const persistConfig = {
   key: 'root',
+  version: 2,
   storage: AsyncStorage,
   whitelist: ['favourites'],
+  migrate: async (state: unknown) => {
+    if (
+      typeof state === 'object' &&
+      state !== null &&
+      'favourites' in state
+    ) {
+      const persisted = state as {
+        favourites?: { items?: unknown; order?: unknown };
+      };
+      const favs = persisted.favourites;
+      if (
+        !favs ||
+        Array.isArray(favs.items) ||
+        typeof favs.items !== 'object' ||
+        favs.items === null ||
+        !Array.isArray(favs.order)
+      ) {
+        return {
+          ...persisted,
+          favourites: { items: {}, order: [] },
+        } as never;
+      }
+    }
+    return state as never;
+  },
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
