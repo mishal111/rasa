@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import {
@@ -38,7 +39,6 @@ import { useGetMealByIdQuery } from '../api/mealsApi';
 
 type DetailsRouteProp = RouteProp<HomeStackParamList | FavouritesStackParamList, 'Details'>;
 
-const HERO_HEIGHT = 300;
 const TABLET_CONTENT_MAX_WIDTH = 640;
 
 /**
@@ -59,8 +59,11 @@ export function DetailsScreen() {
   const route = useRoute<DetailsRouteProp>();
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const dispatch = useAppDispatch();
   const { mealId } = route.params;
+
+  const heroHeight = Math.max(220, Math.min(340, Math.round(height * 0.38)));
 
   const isFavourite = useAppSelector((state) => selectIsFavourite(state, mealId));
 
@@ -147,7 +150,7 @@ export function DetailsScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + theme.spacing.xl }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.heroContainer}>
+        <View style={[styles.heroContainer, { height: heroHeight }]}>
           <Image
             source={{ uri: meal.thumbnail }}
             style={styles.heroImage}
@@ -282,7 +285,6 @@ const styles = StyleSheet.create({
   heroContainer: {
     position: 'relative',
     width: '100%',
-    height: HERO_HEIGHT,
     backgroundColor: theme.colors.surfaceAlt,
   },
   heroImage: {

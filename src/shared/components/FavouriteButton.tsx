@@ -1,6 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+} from 'react-native-reanimated';
 
 import { theme } from '../theme';
 
@@ -12,8 +18,21 @@ export interface FavouriteButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
+const SPRING_UP_CONFIG = {
+  damping: 10,
+  stiffness: 320,
+  mass: 0.7,
+};
+
+const SPRING_SETTLE_CONFIG = {
+  damping: 12,
+  stiffness: 260,
+  mass: 0.8,
+};
+
 /**
- * Reusable favourite toggle button with a 48dp minimum touch target.
+ * Reusable Reanimated favourite toggle button. Scales up to 1.3x with a spring
+ * on press and settles back to 1, with a 48dp minimum touch target.
  */
 export function FavouriteButton({
   isFavourite,
@@ -22,27 +41,49 @@ export function FavouriteButton({
   size = 18,
   style,
 }: FavouriteButtonProps) {
+  const scale = useSharedValue(1);
+
+  const animatedBadgeStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const handlePress = () => {
+    scale.set(
+      withSequence(
+        withSpring(1.3, SPRING_UP_CONFIG),
+        withSpring(1, SPRING_SETTLE_CONFIG),
+      ),
+    );
+    onPress();
+  };
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: isFavourite }}
       accessibilityLabel={
-        accessibilityLabel ?? (isFavourite ? 'Remove from favourites' : 'Save to favourites')
+        accessibilityLabel ?? (isFavourite ? 'Remove from favourites' : 'Add to favourites')
       }
       hitSlop={theme.spacing.xs}
       onPress={(event) => {
         event.stopPropagation();
-        onPress();
+        handlePress();
       }}
       style={({ pressed }) => [styles.button, pressed && styles.pressed, style]}
     >
-      <View style={[styles.badge, isFavourite ? styles.badgeActive : styles.badgeInactive]}>
+      <Animated.View
+        style={[
+          styles.badge,
+          isFavourite ? styles.badgeActive : styles.badgeInactive,
+          animatedBadgeStyle,
+        ]}
+      >
         <Feather
           name="heart"
           size={size}
           color={isFavourite ? theme.colors.textOnPrimary : theme.colors.textSecondary}
         />
-      </View>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -55,7 +96,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.88,
   },
   badge: {
     width: theme.spacing.xl + theme.spacing.sm,
@@ -66,9 +107,11 @@ const styles = StyleSheet.create({
     ...theme.shadows.card,
   },
   badgeActive: {
-    backgroundColor: theme.colors.favourite,
+    backgroundColor: theme.colors.primary,
   },
   badgeInactive: {
     backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
 });

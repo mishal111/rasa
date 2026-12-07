@@ -17,7 +17,7 @@ export function ScreenHeader({ title, subtitle, rightSlot, style }: ScreenHeader
   return (
     <View style={[styles.container, style]}>
       <View style={styles.textBlock}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={styles.title} numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (

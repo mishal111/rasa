@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -40,6 +41,8 @@ function extractRegisterErrorMessage(error: unknown): string {
  */
 export function RegisterScreen() {
   const navigation = useNavigation<RegisterNavigationProp>();
+  const { width } = useWindowDimensions();
+  const isCompactWidth = width < 360;
   const [registerUser, { isLoading }] = useRegisterMutation();
   const [apiError, setApiError] = React.useState<string | null>(null);
 
@@ -87,138 +90,140 @@ export function RegisterScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <ScreenHeader
-            title="Create account"
-            subtitle="Join Rasa to save and share recipes"
-          />
+          <View style={styles.formContainer}>
+            <ScreenHeader
+              title="Create account"
+              subtitle="Join Rasa to save and share recipes"
+            />
 
-          {apiError ? (
-            <View style={styles.errorBanner} accessibilityRole="alert">
-              <Feather name="alert-circle" size={18} color={theme.colors.danger} />
-              <Text style={styles.errorText}>{apiError}</Text>
-            </View>
-          ) : null}
+            {apiError ? (
+              <View style={styles.errorBanner} accessibilityRole="alert">
+                <Feather name="alert-circle" size={18} color={theme.colors.danger} />
+                <Text style={styles.errorText}>{apiError}</Text>
+              </View>
+            ) : null}
 
-          <View style={styles.card}>
-            <View style={styles.row}>
+            <View style={styles.card}>
+              <View style={isCompactWidth ? styles.stackedRow : styles.row}>
+                <Controller
+                  control={control}
+                  name="firstName"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <TextField
+                      label="First name"
+                      placeholder="Emily"
+                      containerStyle={isCompactWidth ? undefined : styles.halfField}
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={errors.firstName?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="lastName"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <TextField
+                      label="Last name"
+                      placeholder="Johnson"
+                      containerStyle={isCompactWidth ? undefined : styles.halfField}
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={errors.lastName?.message}
+                    />
+                  )}
+                />
+              </View>
+
               <Controller
                 control={control}
-                name="firstName"
+                name="username"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <TextField
-                    label="First name"
-                    placeholder="Emily"
-                    containerStyle={styles.halfField}
+                    label="Username"
+                    placeholder="emilys"
+                    autoCapitalize="none"
+                    autoCorrect={false}
                     value={value}
                     onBlur={onBlur}
                     onChangeText={onChange}
-                    error={errors.firstName?.message}
+                    error={errors.username?.message}
                   />
                 )}
               />
 
               <Controller
                 control={control}
-                name="lastName"
+                name="email"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <TextField
-                    label="Last name"
-                    placeholder="Johnson"
-                    containerStyle={styles.halfField}
+                    label="Email"
+                    placeholder="emily@example.com"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
                     value={value}
                     onBlur={onBlur}
                     onChangeText={onChange}
-                    error={errors.lastName?.message}
+                    error={errors.email?.message}
                   />
                 )}
               />
+
+              <Controller
+                control={control}
+                name="password"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <TextField
+                    label="Password"
+                    placeholder="Minimum 6 characters"
+                    isPassword
+                    autoCapitalize="none"
+                    value={value}
+                    onBlur={onBlur}
+                    onChangeText={onChange}
+                    error={errors.password?.message}
+                  />
+                )}
+              />
+
+              <Controller
+                control={control}
+                name="confirmPassword"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <TextField
+                    label="Confirm password"
+                    placeholder="Re-enter your password"
+                    isPassword
+                    autoCapitalize="none"
+                    value={value}
+                    onBlur={onBlur}
+                    onChangeText={onChange}
+                    error={errors.confirmPassword?.message}
+                  />
+                )}
+              />
+
+              <Button
+                label="Create account"
+                loading={isLoading}
+                onPress={() => {
+                  handleSubmit(onSubmit)();
+                }}
+              />
             </View>
 
-            <Controller
-              control={control}
-              name="username"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextField
-                  label="Username"
-                  placeholder="emilys"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.username?.message}
-                />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="email"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextField
-                  label="Email"
-                  placeholder="emily@example.com"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.email?.message}
-                />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextField
-                  label="Password"
-                  placeholder="Minimum 6 characters"
-                  isPassword
-                  autoCapitalize="none"
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.password?.message}
-                />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="confirmPassword"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextField
-                  label="Confirm password"
-                  placeholder="Re-enter your password"
-                  isPassword
-                  autoCapitalize="none"
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.confirmPassword?.message}
-                />
-              )}
-            />
-
-            <Button
-              label="Create account"
-              loading={isLoading}
-              onPress={() => {
-                handleSubmit(onSubmit)();
-              }}
-            />
-          </View>
-
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>Already have an account?</Text>
-            <Button
-              label="Sign in"
-              variant="text"
-              onPress={() => navigation.navigate('Login')}
-            />
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>Already have an account?</Text>
+              <Button
+                label="Sign in"
+                variant="text"
+                onPress={() => navigation.navigate('Login')}
+              />
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -237,6 +242,11 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     padding: theme.spacing.lg,
+  },
+  formContainer: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
     gap: theme.spacing.lg,
   },
   errorBanner: {
@@ -267,11 +277,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: theme.spacing.md,
   },
+  stackedRow: {
+    gap: theme.spacing.md,
+  },
   halfField: {
     flex: 1,
+    minWidth: 0,
   },
   footer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
     gap: theme.spacing.xs,

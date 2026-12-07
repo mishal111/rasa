@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -36,33 +36,40 @@ export function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <ScreenHeader title="Profile" subtitle="Your Rasa account" />
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.contentContainer}>
+          <ScreenHeader title="Profile" subtitle="Your Rasa account" />
 
-      <View style={styles.card}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initials}</Text>
-        </View>
+          <View style={styles.card}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initials}</Text>
+            </View>
 
-        <View style={styles.infoBlock}>
-          <Text style={styles.fullName}>{fullName}</Text>
-          {user?.username ? <Text style={styles.metaText}>@{user.username}</Text> : null}
-          {user?.email ? <Text style={styles.metaText}>{user.email}</Text> : null}
-        </View>
-      </View>
+            <View style={styles.infoBlock}>
+              <Text style={styles.fullName}>{fullName}</Text>
+              {user?.username ? <Text style={styles.metaText}>@{user.username}</Text> : null}
+              {user?.email ? <Text style={styles.metaText}>{user.email}</Text> : null}
+            </View>
+          </View>
 
-      <View style={styles.actionsCard}>
-        <View style={styles.row}>
-          <Feather name="log-out" size={18} color={theme.colors.danger} />
-          <Text style={styles.actionHint}>Sign out of this device securely</Text>
+          <View style={styles.actionsCard}>
+            <View style={styles.row}>
+              <Feather name="log-out" size={18} color={theme.colors.danger} />
+              <Text style={styles.actionHint}>Sign out of this device securely</Text>
+            </View>
+            <Button
+              label="Logout"
+              variant="outline"
+              tone="danger"
+              loading={isLoggingOut}
+              onPress={handleLogout}
+            />
+          </View>
         </View>
-        <Button
-          label="Logout"
-          variant="outline"
-          tone="danger"
-          loading={isLoggingOut}
-          onPress={handleLogout}
-        />
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -71,7 +78,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
+  },
+  scrollContent: {
+    flexGrow: 1,
     padding: theme.spacing.lg,
+  },
+  contentContainer: {
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     gap: theme.spacing.lg,
   },
   card: {

@@ -105,82 +105,84 @@ export function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.brandBlock}>
-            <Text style={styles.brandTitle}>Rasa</Text>
-            <Text style={styles.brandTagline}>Cook something new today</Text>
-          </View>
-
-          {isRegisteredRedirect ? (
-            <View style={styles.successBanner} accessibilityRole="alert">
-              <Feather name="check-circle" size={18} color={theme.colors.success} />
-              <Text style={styles.successText}>
-                Account created! Please sign in to continue.
-              </Text>
+          <View style={styles.formContainer}>
+            <View style={styles.brandBlock}>
+              <Text style={styles.brandTitle}>Rasa</Text>
+              <Text style={styles.brandTagline}>Cook something new today</Text>
             </View>
-          ) : null}
 
-          {apiError ? (
-            <View style={styles.errorBanner} accessibilityRole="alert">
-              <Feather name="alert-circle" size={18} color={theme.colors.danger} />
-              <Text style={styles.errorText}>{apiError}</Text>
+            {isRegisteredRedirect ? (
+              <View style={styles.successBanner} accessibilityRole="alert">
+                <Feather name="check-circle" size={18} color={theme.colors.success} />
+                <Text style={styles.successText}>
+                  Account created! Please sign in to continue.
+                </Text>
+              </View>
+            ) : null}
+
+            {apiError ? (
+              <View style={styles.errorBanner} accessibilityRole="alert">
+                <Feather name="alert-circle" size={18} color={theme.colors.danger} />
+                <Text style={styles.errorText}>{apiError}</Text>
+              </View>
+            ) : null}
+
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Welcome back</Text>
+
+              <Controller
+                control={control}
+                name="username"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <TextField
+                    label="Username"
+                    placeholder="Enter your username"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    textContentType="username"
+                    value={value}
+                    onBlur={onBlur}
+                    onChangeText={onChange}
+                    error={errors.username?.message}
+                  />
+                )}
+              />
+
+              <Controller
+                control={control}
+                name="password"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <TextField
+                    label="Password"
+                    placeholder="Enter your password"
+                    isPassword
+                    autoCapitalize="none"
+                    textContentType="password"
+                    value={value}
+                    onBlur={onBlur}
+                    onChangeText={onChange}
+                    error={errors.password?.message}
+                  />
+                )}
+              />
+
+              <Button
+                label="Sign in"
+                loading={isLoading}
+                onPress={() => {
+                  handleSubmit(onSubmit)();
+                }}
+              />
             </View>
-          ) : null}
 
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Welcome back</Text>
-
-            <Controller
-              control={control}
-              name="username"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextField
-                  label="Username"
-                  placeholder="Enter your username"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  textContentType="username"
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.username?.message}
-                />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextField
-                  label="Password"
-                  placeholder="Enter your password"
-                  isPassword
-                  autoCapitalize="none"
-                  textContentType="password"
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.password?.message}
-                />
-              )}
-            />
-
-            <Button
-              label="Sign in"
-              loading={isLoading}
-              onPress={() => {
-                handleSubmit(onSubmit)();
-              }}
-            />
-          </View>
-
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>New to Rasa?</Text>
-            <Button
-              label="Create an account"
-              variant="text"
-              onPress={() => navigation.navigate('Register')}
-            />
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>New to Rasa?</Text>
+              <Button
+                label="Create an account"
+                variant="text"
+                onPress={() => navigation.navigate('Register')}
+              />
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -200,6 +202,11 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     padding: theme.spacing.lg,
+  },
+  formContainer: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
     gap: theme.spacing.lg,
   },
   brandBlock: {
@@ -259,6 +266,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
     gap: theme.spacing.xs,
