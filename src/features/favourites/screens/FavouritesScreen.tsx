@@ -1,37 +1,98 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { FlatList, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { FavouritesStackParamList } from '../../../app/navigation/types';
-import { Button, ScreenHeader } from '../../../shared/components';
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import type {
+  FavouritesStackParamList,
+  RootStackParamList,
+} from '../../../app/navigation/types';
+import { EmptyView, ScreenHeader } from '../../../shared/components';
 import { theme } from '../../../shared/theme';
+import { MealCard } from '../../meals/components/MealCard';
+import { toggleFavourite } from '../favouritesSlice';
+import { selectFavouriteList } from '../selectors';
 
 type FavouritesNavigationProp = NativeStackNavigationProp<
   FavouritesStackParamList,
   'FavouritesList'
 >;
 
+const TABLET_BREAKPOINT = 600;
+
 /**
- * Placeholder Favourites screen inside its own stack so it can navigate to Details.
+ * Favourites screen rendering saved meals from Redux persist in a responsive grid.
  */
 export function FavouritesScreen() {
   const navigation = useNavigation<FavouritesNavigationProp>();
+  const rootNavigation = useNavigation<NavigationProp<RootStackParamList>>();
+  const { width } = useWindowDimensions();
+  const numColumns = width > TABLET_BREAKPOINT ? 3 : 2;
+
+  const dispatch = useAppDispatch();
+  const favourites = useAppSelector(selectFavouriteList);
+
+  const handleOpenDetails = (mealId: string) => {
+    navigation.navigate('Details', { mealId });
+  };
+
+  const handleGoHome = () => {
+    rootNavigation.navigate('Main', {
+      screen: 'HomeTab',
+      params: { screen: 'HomeList' },
+    });
+  };
+
+  const columnWidthPercent = `${100 / numColumns}%` as const;
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <ScreenHeader title="Favourites" subtitle="Your saved recipes" />
-      <View style={styles.card}>
-        <Text style={styles.heading}>Favourites Placeholder</Text>
-        <Text style={styles.body}>
-          Persisted favourite meals will appear here.
-        </Text>
-        <Button
-          label="Open Sample Meal (52874)"
-          onPress={() => navigation.navigate('Details', { mealId: '52874' })}
+      <View style={styles.headerWrapper}>
+        <ScreenHeader
+          title="Favourites"
+          subtitle={
+            favourites.length === 0
+              ? 'Save recipes you love'
+              : `${favourites.length} saved ${favourites.length === 1 ? 'recipe' : 'recipes'}`
+          }
         />
       </View>
+
+      {favourites.length === 0 ? (
+        <EmptyView
+          icon="heart"
+          title="No favourites yet"
+          subtitle="Tap the heart on any recipe to save it for quick access."
+          actionLabel="Explore Meals"
+          onAction={handleGoHome}
+        />
+      ) : (
+        <FlatList
+          key={`favs-grid-${numColumns}`}
+          data={favourites}
+          numColumns={numColumns}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.gridContent}
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item }) => (
+            <View
+              style={[
+                styles.gridItem,
+                { flexBasis: columnWidthPercent, maxWidth: columnWidthPercent },
+              ]}
+            >
+              <MealCard
+                meal={item}
+                isFavourite
+                onToggleFavourite={(meal) => dispatch(toggleFavourite(meal))}
+                onPress={handleOpenDetails}
+              />
+            </View>
+          )}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -40,24 +101,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
-    padding: theme.spacing.lg,
-    gap: theme.spacing.lg,
   },
-  card: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.lg,
-    padding: theme.spacing.lg,
-    gap: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    ...theme.shadows.card,
+  headerWrapper: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.sm,
   },
-  heading: {
-    ...theme.typography.heading,
-    color: theme.colors.textPrimary,
+  gridContent: {
+    paddingHorizontal: theme.spacing.md,
+    paddingBottom: theme.spacing.xl,
   },
-  body: {
-    ...theme.typography.body,
-    color: theme.colors.textSecondary,
+  gridItem: {
+    padding: theme.spacing.xs,
   },
 });

@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Image,
   Linking,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -18,13 +17,23 @@ import {
 } from '@react-navigation/native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type {
   FavouritesStackParamList,
   HomeStackParamList,
   RootStackParamList,
 } from '../../../app/navigation/types';
-import { Button, EmptyView, ErrorView, LoadingView } from '../../../shared/components';
+import {
+  Button,
+  EmptyView,
+  ErrorView,
+  FavouriteButton,
+  LoadingView,
+} from '../../../shared/components';
 import { theme } from '../../../shared/theme';
+import { toggleFavourite } from '../../favourites/favouritesSlice';
+import { selectIsFavourite } from '../../favourites/selectors';
+import { shareMeal } from '../../share/shareMeal';
 import { useGetMealByIdQuery } from '../api/mealsApi';
 
 type DetailsRouteProp = RouteProp<HomeStackParamList | FavouritesStackParamList, 'Details'>;
@@ -50,9 +59,10 @@ export function DetailsScreen() {
   const route = useRoute<DetailsRouteProp>();
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
+  const dispatch = useAppDispatch();
   const { mealId } = route.params;
 
-  const [isFavouritePlaceholder, setIsFavouritePlaceholder] = useState(false);
+  const isFavourite = useAppSelector((state) => selectIsFavourite(state, mealId));
 
   const { data: meal, isLoading, isError, refetch } = useGetMealByIdQuery(mealId);
 
@@ -79,9 +89,7 @@ export function DetailsScreen() {
       return;
     }
     try {
-      await Share.share({
-        message: `Try ${meal.name} on Rasa: rasa://meal/${meal.id}`,
-      });
+      await shareMeal({ id: meal.id, name: meal.name });
     } catch {
       // Ignore user cancellation
     }
@@ -178,25 +186,23 @@ export function DetailsScreen() {
           <View style={styles.contentContainer}>
             <View style={styles.titleRow}>
               <Text style={styles.title}>{meal.name}</Text>
-              <Pressable
-                accessibilityRole="button"
+              <FavouriteButton
+                isFavourite={isFavourite}
+                size={20}
                 accessibilityLabel={
-                  isFavouritePlaceholder ? 'Remove from favourites' : 'Save to favourites'
+                  isFavourite ? `Remove ${meal.name} from favourites` : `Save ${meal.name} to favourites`
                 }
-                hitSlop={theme.spacing.xs}
-                onPress={() => setIsFavouritePlaceholder((prev) => !prev)}
-                style={styles.favouriteButton}
-              >
-                <Feather
-                  name="heart"
-                  size={24}
-                  color={
-                    isFavouritePlaceholder
-                      ? theme.colors.favourite
-                      : theme.colors.textSecondary
-                  }
-                />
-              </Pressable>
+                onPress={() =>
+                  dispatch(
+                    toggleFavourite({
+                      id: meal.id,
+                      name: meal.name,
+                      thumbnail: meal.thumbnail,
+                      category: meal.category,
+                    }),
+                  )
+                }
+              />
             </View>
 
             <View style={styles.chipsRow}>
@@ -327,12 +333,6 @@ const styles = StyleSheet.create({
     ...theme.typography.display,
     color: theme.colors.textPrimary,
     flex: 1,
-  },
-  favouriteButton: {
-    minWidth: theme.minTouchTarget,
-    minHeight: theme.minTouchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   chipsRow: {
     flexDirection: 'row',

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
 
+import { FavouriteButton } from '../../../shared/components';
 import { theme } from '../../../shared/theme';
 import type { MealSummary } from '../types';
 
@@ -14,7 +14,7 @@ export interface MealCardProps {
 
 /**
  * Responsive meal card displaying a fixed-aspect-ratio photo, overlaid favourite
- * button placeholder, recipe title (max 2 lines), and category label.
+ * button, recipe title (max 2 lines), and category label.
  */
 export function MealCard({
   meal,
@@ -36,26 +36,14 @@ export function MealCard({
           resizeMode="cover"
           accessibilityIgnoresInvertColors
         />
-        <Pressable
-          accessibilityRole="button"
+        <FavouriteButton
+          isFavourite={isFavourite}
           accessibilityLabel={
             isFavourite ? `Remove ${meal.name} from favourites` : `Save ${meal.name} to favourites`
           }
-          hitSlop={theme.spacing.xs}
-          onPress={(event) => {
-            event.stopPropagation();
-            onToggleFavourite?.(meal);
-          }}
+          onPress={() => onToggleFavourite?.(meal)}
           style={styles.heartButton}
-        >
-          <View style={styles.heartBadge}>
-            <Feather
-              name="heart"
-              size={18}
-              color={isFavourite ? theme.colors.favourite : theme.colors.textSecondary}
-            />
-          </View>
-        </Pressable>
+        />
       </View>
 
       <View style={styles.body}>
@@ -97,19 +85,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: theme.spacing.xs,
     right: theme.spacing.xs,
-    minWidth: theme.minTouchTarget,
-    minHeight: theme.minTouchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heartBadge: {
-    width: theme.spacing.xl + theme.spacing.sm,
-    height: theme.spacing.xl + theme.spacing.sm,
-    borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...theme.shadows.card,
   },
   body: {
     padding: theme.spacing.md,

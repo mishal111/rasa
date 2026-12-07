@@ -10,10 +10,11 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useAppSelector } from '../../../app/hooks';
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { HomeStackParamList } from '../../../app/navigation/types';
 import { EmptyView, ErrorView, LoadingView, ScreenHeader } from '../../../shared/components';
 import { theme } from '../../../shared/theme';
+import { toggleFavourite } from '../../favourites/favouritesSlice';
 import { useGetCategoriesQuery, useGetMealsByCategoryQuery } from '../api/mealsApi';
 import { CategoryChip } from '../components/CategoryChip';
 import { MealCard } from '../components/MealCard';
@@ -31,7 +32,9 @@ export function HomeListScreen() {
   const { width } = useWindowDimensions();
   const numColumns = width > TABLET_BREAKPOINT ? 3 : 2;
 
+  const dispatch = useAppDispatch();
   const firstName = useAppSelector((state) => state.auth.user?.firstName ?? 'Chef');
+  const favouriteItems = useAppSelector((state) => state.favourites.items);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   const {
@@ -120,7 +123,12 @@ export function HomeListScreen() {
         }
         renderItem={({ item }) => (
           <View style={[styles.gridItem, { flexBasis: columnWidthPercent, maxWidth: columnWidthPercent }]}>
-            <MealCard meal={item} onPress={handleOpenDetails} />
+            <MealCard
+              meal={item}
+              isFavourite={Boolean(favouriteItems[item.id])}
+              onToggleFavourite={(meal) => dispatch(toggleFavourite(meal))}
+              onPress={handleOpenDetails}
+            />
           </View>
         )}
       />

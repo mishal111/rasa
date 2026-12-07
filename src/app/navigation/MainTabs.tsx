@@ -3,8 +3,10 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { selectFavouriteCount } from '../../features/favourites/selectors';
 import { ProfileScreen } from '../../features/profile/screens/ProfileScreen';
 import { theme } from '../../shared/theme';
+import { useAppSelector } from '../hooks';
 import { FavouritesStack } from './FavouritesStack';
 import { HomeStack } from './HomeStack';
 import type { MainTabParamList } from './types';
@@ -18,6 +20,7 @@ const TAB_BAR_HEIGHT = 56;
  */
 export function MainTabs() {
   const insets = useSafeAreaInsets();
+  const favouriteCount = useAppSelector(selectFavouriteCount);
 
   return (
     <Tab.Navigator
@@ -50,6 +53,11 @@ export function MainTabs() {
         component={FavouritesStack}
         options={{
           title: 'Favourites',
+          tabBarBadge: favouriteCount > 0 ? favouriteCount : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: theme.colors.primary,
+            color: theme.colors.textOnPrimary,
+          },
           tabBarIcon: ({ color, size }) => <Feather name="heart" size={size} color={color} />,
         }}
       />

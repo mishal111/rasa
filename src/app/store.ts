@@ -15,10 +15,12 @@ import { authApi } from '../features/auth/api/authApi';
 import authReducer from '../features/auth/authSlice';
 import favouritesReducer from '../features/favourites/favouritesSlice';
 import { mealsApi } from '../features/meals/api/mealsApi';
+import pendingLinkReducer from '../features/share/pendingLinkSlice';
 
 const rootReducer = combineReducers({
   auth: authReducer,
   favourites: favouritesReducer,
+  pendingLink: pendingLinkReducer,
   [authApi.reducerPath]: authApi.reducer,
   [mealsApi.reducerPath]: mealsApi.reducer,
 });

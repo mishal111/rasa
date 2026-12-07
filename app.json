@@ -2,6 +2,7 @@
   "expo": {
     "name": "Rasa",
     "slug": "Rasa",
+    "scheme": "rasa",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
