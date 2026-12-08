@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   Image,
   Linking,
@@ -24,14 +24,15 @@ import type {
   HomeStackParamList,
   RootStackParamList,
 } from '../../../app/navigation/types';
-import {
-  Button,
-  EmptyView,
-  ErrorView,
-  FavouriteButton,
-  LoadingView,
-} from '../../../shared/components';
+import { Button, EmptyView, ErrorView, LoadingView } from '../../../shared/components';
 import { theme } from '../../../shared/theme';
+import {
+  AnimatedHeartButton,
+  DoubleTapLike,
+  FloatingHearts,
+  LikeCounterPill,
+  type FloatingHeartsHandle,
+} from '../../favourites/components/likes';
 import { toggleFavourite } from '../../favourites/favouritesSlice';
 import { selectIsFavourite } from '../../favourites/selectors';
 import { shareMeal } from '../../share/shareMeal';
@@ -52,8 +53,8 @@ function parseInstructionSteps(instructions: string): string[] {
 }
 
 /**
- * Full recipe details screen fetching a meal by ID and rendering hero image,
- * category/area chips, ingredients, numbered instructions, and YouTube link.
+ * Full recipe details screen with double-tap to like on the hero photo,
+ * TikTok-style floating hearts pool, animated heart toggle, ingredients, and instructions.
  */
 export function DetailsScreen() {
   const route = useRoute<DetailsRouteProp>();
@@ -63,6 +64,7 @@ export function DetailsScreen() {
   const dispatch = useAppDispatch();
   const { mealId } = route.params;
 
+  const floatingHeartsRef = useRef<FloatingHeartsHandle | null>(null);
   const heroHeight = Math.max(220, Math.min(340, Math.round(height * 0.38)));
 
   const isFavourite = useAppSelector((state) => selectIsFavourite(state, mealId));
@@ -105,6 +107,26 @@ export function DetailsScreen() {
     const supported = await Linking.canOpenURL(meal.youtube);
     if (supported) {
       await Linking.openURL(meal.youtube);
+    }
+  };
+
+  const handleToggleLike = () => {
+    if (!meal) {
+      return;
+    }
+    dispatch(
+      toggleFavourite({
+        id: meal.id,
+        name: meal.name,
+        thumbnail: meal.thumbnail,
+        category: meal.category,
+      }),
+    );
+  };
+
+  const handleDoubleTapLike = () => {
+    if (!isFavourite) {
+      handleToggleLike();
     }
   };
 
@@ -151,12 +173,21 @@ export function DetailsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.heroContainer, { height: heroHeight }]}>
-          <Image
-            source={{ uri: meal.thumbnail }}
-            style={styles.heroImage}
-            resizeMode="cover"
-            accessibilityIgnoresInvertColors
-          />
+          <DoubleTapLike
+            onLike={handleDoubleTapLike}
+            onDoubleTapAt={(x, y) => floatingHeartsRef.current?.spawnAt(x, y)}
+            style={styles.heroGestureArea}
+          >
+            <Image
+              source={{ uri: meal.thumbnail }}
+              style={styles.heroImage}
+              resizeMode="cover"
+              accessibilityIgnoresInvertColors
+            />
+          </DoubleTapLike>
+
+          <FloatingHearts ref={floatingHeartsRef} />
+
           <View
             style={[
               styles.heroActions,
@@ -189,22 +220,15 @@ export function DetailsScreen() {
           <View style={styles.contentContainer}>
             <View style={styles.titleRow}>
               <Text style={styles.title}>{meal.name}</Text>
-              <FavouriteButton
-                isFavourite={isFavourite}
+              <AnimatedHeartButton
+                isLiked={isFavourite}
                 size={20}
                 accessibilityLabel={
-                  isFavourite ? `Remove ${meal.name} from favourites` : `Save ${meal.name} to favourites`
+                  isFavourite
+                    ? `Remove ${meal.name} from favourites`
+                    : `Add ${meal.name} to favourites`
                 }
-                onPress={() =>
-                  dispatch(
-                    toggleFavourite({
-                      id: meal.id,
-                      name: meal.name,
-                      thumbnail: meal.thumbnail,
-                      category: meal.category,
-                    }),
-                  )
-                }
+                onToggle={handleToggleLike}
               />
             </View>
 
@@ -220,6 +244,7 @@ export function DetailsScreen() {
                   <Text style={styles.areaChipText}>{meal.area}</Text>
                 </View>
               ) : null}
+              <LikeCounterPill isLiked={isFavourite} />
             </View>
 
             <View style={styles.section}>
@@ -287,6 +312,10 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: theme.colors.surfaceAlt,
   },
+  heroGestureArea: {
+    width: '100%',
+    height: '100%',
+  },
   heroImage: {
     width: '100%',
     height: '100%',
@@ -339,6 +368,7 @@ const styles = StyleSheet.create({
   chipsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'center',
     gap: theme.spacing.sm,
   },
   categoryChip: {
