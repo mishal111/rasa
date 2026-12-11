@@ -168,15 +168,19 @@ Once finished, download the `.apk` from the build URL printed in your terminal o
 
 ---
 
-## Key Decisions (Write in Your Own Words)
+## Key Decisions
 
 - **Why RTK Query over manual thunks?**
-  - _Your answer here..._
+  - Almost all of my async logic is fetching data from two APIs (DummyJSON and TheMealDB). With thunks I would have had to write loading, error and success reducers for every endpoint by hand. RTK Query gives me caching, `isLoading`/`isError` flags and `refetch` for free, which I use directly for the loading, error-with-retry and empty states. I kept plain slices only for local state that isn't fetched from a server: auth status, favourites and the pending deep link.
+
 - **Why this feature-based folder structure?**
-  - _Your answer here..._
+  - I grouped code by feature (`auth`, `meals`, `favourites`, `share`, `profile`) instead of by type, so everything for one feature (screens, API, slice, tests) sits in one folder. This keeps API calls, state and UI separate, as the assignment asks, and makes each feature easy to test and change without touching the others. Things used everywhere (theme tokens, Button, TextField, loading/error/empty views) live in `shared/`.
+
 - **How does the Share & Deep Link twist work end-to-end (including signed-out gating)?**
-  - _Your answer here..._
+  - On the Details screen, the share button builds a link with `Linking.createURL('meal/<id>')` and opens the native share sheet. In Expo Go this link is `exp://<host>/--/meal/<id>`, and in a real build it is `rasa://meal/<id>`. `app.json` declares the `rasa` scheme, and my React Navigation `linking` config maps `meal/:mealId` to Home → Details with a typed `mealId` param. Details only receives the ID and loads the meal itself. If the link is opened while the user is signed out, the meal ID is saved in a `pendingLink` slice and the user is sent to Login. After a successful login the app navigates to that meal and clears the pending ID. If the ID doesn't exist, Details shows a "Recipe not found" state with a Go Home button instead of crashing.
+
 - **Why use `expo-secure-store` for tokens and `redux-persist` only for `favourites`?**
-  - _Your answer here..._
+  - The access token is sensitive, so it goes in `expo-secure-store`, which uses the iOS Keychain and Android Keystore. The assignment doesn't allow AsyncStorage or MMKV for tokens. Favourites are not sensitive and need to survive restarts, so `redux-persist` with AsyncStorage is a good fit. I whitelisted only the `favourites` slice, so the token and the auth state are never written to AsyncStorage.
+
 - **Why build with Expo (and Expo Go) for this project?**
-  - _Your answer here..._
+  - Xcode wasn't working on my Mac, so a React Native CLI build for iOS wasn't practical. Expo Go let me test on my phone quickly without native tooling. The assignment allows Expo, and everything I needed (secure store, linking, Reanimated, vector icons) is supported in Expo Go. The trade-off is that in Expo Go the share link is an `exp://` link, and `rasa://` links only work in a real build, which I documented above.
